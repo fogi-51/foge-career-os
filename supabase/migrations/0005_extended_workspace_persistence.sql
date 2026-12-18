@@ -130,11 +130,11 @@ begin
 
   -- Mirror the career-plan checklist into queryable milestones.
   if jsonb_typeof(coalesce(p_data->'settings'->'planChecks','{}'::jsonb)) = 'object' then
-    for item in select key as title, value as completed
+    for item in select jsonb_build_object('title',key,'completed',value)
       from jsonb_each(coalesce(p_data->'settings'->'planChecks','{}'::jsonb))
     loop
       insert into public.career_milestones (id,user_id,title,completed_at)
-      values (md5(v_user::text || ':milestone:' || item->>'title')::uuid, v_user,
+      values (md5(v_user::text || ':milestone:' || (item->>'title'))::uuid, v_user,
         item->>'title',
         case when (item->>'completed')::boolean then now() else null end)
       on conflict (id) do update set
