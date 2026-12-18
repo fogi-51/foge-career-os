@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 export const runtime = "nodejs";
-const BUCKET = "career-documents";
 function config(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,"");const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)throw new Error("Cloud database is not configured.");return {url,key};}
 async function auth(){const token=(await cookies()).get("foge_access_token")?.value;if(!token)throw new Error("Sign in to manage saved searches.");const {url,key}=config();return {url,key,token};}
 async function db(path:string,method:string,token:string,key:string,body?:unknown){return fetch(config().url+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+token,"Content-Type":"application/json",Prefer:"return=representation"},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store",signal:AbortSignal.timeout(15000)});}
