@@ -43,6 +43,7 @@ declare
   v_contacts jsonb := coalesce(p_data->'contacts', '[]'::jsonb);
   v_answers jsonb := coalesce(p_data->'answers', '{}'::jsonb);
   item jsonb;
+  answer record;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   if jsonb_typeof(v_jobs) <> 'array' or jsonb_array_length(v_jobs) > 1000 then raise exception 'Invalid jobs payload'; end if;
@@ -93,9 +94,9 @@ begin
       nullif(item->>'email',''), nullif(item->>'notes',''));
   end loop;
 
-  for item in select key,value from jsonb_each_text(v_answers) loop
+  for answer in select key,value from jsonb_each_text(v_answers) loop
     insert into public.interview_answers (user_id,question,answer)
-    values (v_user,item.key,item.value);
+    values (v_user,answer.key,answer.value);
   end loop;
 
   insert into public.career_settings (user_id,settings)
