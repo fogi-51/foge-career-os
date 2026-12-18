@@ -37,7 +37,7 @@ export default function Home(){
   const read=<T,>(k:string,d:T):T=>{const x=localStorage.getItem("foge-os-"+k);return x?JSON.parse(x) as T:d};
   const initialise=async()=>{
    try{
-    setProfile(read("profile",blank));setJobs(read("jobs",[]));setResumes(read("resumes",[]));setContacts(read("contacts",[]));setAnswers(read("answers",{}));setSkillTarget(read("skillTarget",""));setSkillsRequired(read("skillsRequired",""));setSalaryRole(read("salaryRole",""));setSalaryLocation(read("salaryLocation",""));setSalaryExpected(read("salaryExpected",""));setPlanGoal(read("planGoal",""));setPlanChecks(read("planChecks",{}));
+    setProfile(read("profile",blank));setJobs(read("jobs",[]));setResumes(read("resumes",[]));setContacts(read("contacts",[]));setAnswers(read("answers",{}));setSkillTarget(read("skillTarget",""));setSkillsRequired(read("skillsRequired",""));setSalaryRole(read("salaryRole",""));setSalaryLocation(read("salaryLocation",""));setSalaryExpected(read("salaryExpected",""));setPlanGoal(read("planGoal",""));setPlanChecks(read("planChecks",{}));setCover(read("cover",""));setCoverCompany(read("coverCompany",""));setCoverRole(read("coverRole",""));setInterviewRole(read("interviewRole",""));
    }catch{if(alive)setNotice("Some saved data could not be loaded. Check your browser storage.");}
    if(alive)setLoaded(true);
    try{
@@ -47,24 +47,24 @@ export default function Home(){
     if(!response.ok)throw new Error("Cloud workspace could not be loaded. Your local data is still available.");
     const payload=await response.json();const remote=payload.workspace||{};const settings=remote.settings||{};
     if(!alive)return;
-    setProfile({...blank,...(remote.profile||{})});setJobs(Array.isArray(remote.jobs)?remote.jobs:[]);setResumes(Array.isArray(remote.resumes)?remote.resumes:[]);setContacts(Array.isArray(remote.contacts)?remote.contacts:[]);setAnswers(remote.answers||{});setSkillTarget(settings.skillTarget||"");setSkillsRequired(settings.skillsRequired||"");setSalaryRole(settings.salaryRole||"");setSalaryLocation(settings.salaryLocation||"");setSalaryExpected(settings.salaryExpected||"");setPlanGoal(settings.planGoal||"");setPlanChecks(settings.planChecks||{});
+    setProfile({...blank,...(remote.profile||{})});setJobs(Array.isArray(remote.jobs)?remote.jobs:[]);setResumes(Array.isArray(remote.resumes)?remote.resumes:[]);setContacts(Array.isArray(remote.contacts)?remote.contacts:[]);setAnswers(remote.answers||{});setSkillTarget(settings.skillTarget||"");setSkillsRequired(settings.skillsRequired||"");setSalaryRole(settings.salaryRole||"");setSalaryLocation(settings.salaryLocation||"");setSalaryExpected(settings.salaryExpected||"");setPlanGoal(settings.planGoal||"");setPlanChecks(settings.planChecks||{});setCover(settings.cover||"");setCoverCompany(settings.coverCompany||"");setCoverRole(settings.coverRole||"");setInterviewRole(settings.interviewRole||"");
     setCloudSyncEnabled(true);
    }catch(error){if(alive)setNotice(error instanceof Error?error.message:"Cloud sync could not start.");}
   };
   initialise();
   return()=>{alive=false;};
  },[]);
- useEffect(()=>{if(loaded){localStorage.setItem("foge-os-profile",JSON.stringify(profile));localStorage.setItem("foge-os-jobs",JSON.stringify(jobs));localStorage.setItem("foge-os-resumes",JSON.stringify(resumes));localStorage.setItem("foge-os-contacts",JSON.stringify(contacts));localStorage.setItem("foge-os-answers",JSON.stringify(answers));localStorage.setItem("foge-os-skillTarget",JSON.stringify(skillTarget));localStorage.setItem("foge-os-skillsRequired",JSON.stringify(skillsRequired));localStorage.setItem("foge-os-salaryRole",JSON.stringify(salaryRole));localStorage.setItem("foge-os-salaryLocation",JSON.stringify(salaryLocation));localStorage.setItem("foge-os-salaryExpected",JSON.stringify(salaryExpected));localStorage.setItem("foge-os-planGoal",JSON.stringify(planGoal));localStorage.setItem("foge-os-planChecks",JSON.stringify(planChecks));}},[loaded,profile,jobs,resumes,contacts,answers,skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks]);
+ useEffect(()=>{if(loaded){localStorage.setItem("foge-os-profile",JSON.stringify(profile));localStorage.setItem("foge-os-jobs",JSON.stringify(jobs));localStorage.setItem("foge-os-resumes",JSON.stringify(resumes));localStorage.setItem("foge-os-contacts",JSON.stringify(contacts));localStorage.setItem("foge-os-answers",JSON.stringify(answers));localStorage.setItem("foge-os-skillTarget",JSON.stringify(skillTarget));localStorage.setItem("foge-os-skillsRequired",JSON.stringify(skillsRequired));localStorage.setItem("foge-os-salaryRole",JSON.stringify(salaryRole));localStorage.setItem("foge-os-salaryLocation",JSON.stringify(salaryLocation));localStorage.setItem("foge-os-salaryExpected",JSON.stringify(salaryExpected));localStorage.setItem("foge-os-planGoal",JSON.stringify(planGoal));localStorage.setItem("foge-os-planChecks",JSON.stringify(planChecks));localStorage.setItem("foge-os-cover",JSON.stringify(cover));localStorage.setItem("foge-os-coverCompany",JSON.stringify(coverCompany));localStorage.setItem("foge-os-coverRole",JSON.stringify(coverRole));localStorage.setItem("foge-os-interviewRole",JSON.stringify(interviewRole));}},[loaded,profile,jobs,resumes,contacts,answers,skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks,cover,coverCompany,coverRole,interviewRole]);
  useEffect(()=>{
   if(!loaded||!cloudSyncEnabled)return;
   const timer=window.setTimeout(async()=>{
    try{
-    const response=await fetch("/api/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile,jobs,resumes,contacts,answers,settings:{skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks}})});
+    const response=await fetch("/api/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile,jobs,resumes,contacts,answers,settings:{skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks,cover,coverCompany,coverRole,interviewRole}})});
     if(!response.ok){const data=await response.json().catch(()=>({}));setNotice(data.error||"Cloud sync failed. Your browser copy is still saved.");}
    }catch{setNotice("Cloud sync is temporarily unavailable. Your browser copy is still saved.");}
   },1400);
   return()=>window.clearTimeout(timer);
- },[loaded,cloudSyncEnabled,profile,jobs,resumes,contacts,answers,skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks]);
+ },[loaded,cloudSyncEnabled,profile,jobs,resumes,contacts,answers,skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks,cover,coverCompany,coverRole,interviewRole]);
  const setP=(k:keyof Profile,v:string)=>setProfile(p=>({...p,[k]:v}));
  const go=(s:string)=>{setActive(s);setMobile(false);setNotice("");};
  const appCount=jobs.length,interviews=jobs.filter(x=>x.stage==="Interview").length,offers=jobs.filter(x=>x.stage==="Offer").length;
