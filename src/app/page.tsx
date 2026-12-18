@@ -9,10 +9,6 @@ const nav = [
   { label:"Job Tracker",icon:BriefcaseBusiness }, { label:"Cover Letters",icon:FileCheck2 }, { label:"Interview Prep",icon:Target },
   { label:"LinkedIn Optimizer",icon:Linkedin }, { label:"Settings",icon:Settings2 }
 ];
-const starterApps:Application[] = [
- {id:"sample-1",company:"Example company",role:"IT Systems Administrator",stage:"Interview",date:"2026-12-16",link:"",notes:"Sample entry. Edit or remove it."},
- {id:"sample-2",company:"Another example",role:"Senior IT Executive",stage:"Applied",date:"2026-12-14",link:"",notes:"Sample entry. Edit or remove it."}
-];
 const blankProfile:Profile={name:"",title:"",email:"",phone:"",location:"",summary:"",skills:"",experience:"",education:""};
 const stages=["Saved","Applied","Shortlisted","Interview","Offer","Rejected"];
 const panel="rounded-2xl border border-[#e8eee9] bg-white p-5 shadow-[0_8px_28px_rgba(24,48,36,.035)]";
@@ -22,7 +18,7 @@ function Button({children,onClick,kind="primary",type="button",disabled=false}:{
 function Field({label,value,onChange,placeholder="",area=false}:{label:string;value:string;onChange:(v:string)=>void;placeholder?:string;area?:boolean}){return <label className="block"><span className="mb-1.5 block text-[11px] font-bold text-[#53645a]">{label}</span>{area?<textarea value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} rows={4} className="w-full resize-y rounded-xl border border-[#dfe7e1] bg-white px-3 py-2.5 text-xs leading-5 outline-none focus:border-[#6c9b7d] focus:ring-2 focus:ring-[#e2f0e6]"/>:<input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-[#dfe7e1] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#6c9b7d] focus:ring-2 focus:ring-[#e2f0e6]"/>}</label>}
 export default function Home(){
  const [active,setActive]=useState("Overview"),[menuOpen,setMenuOpen]=useState(false),[notice,setNotice]=useState("");
- const [profile,setProfile]=useState<Profile>(blankProfile),[apps,setApps]=useState<Application[]>(starterApps),[loaded,setLoaded]=useState(false);
+ const [profile,setProfile]=useState<Profile>(blankProfile),[apps,setApps]=useState<Application[]>([]),[loaded,setLoaded]=useState(false);
  const [jd,setJd]=useState(""),[resumeText,setResumeText]=useState(""),[scan,setScan]=useState(false);
  const [company,setCompany]=useState(""),[role,setRole]=useState(""),[stage,setStage]=useState("Saved"),[date,setDate]=useState(new Date().toISOString().slice(0,10)),[link,setLink]=useState(""),[notes,setNotes]=useState("");
  const [letterTone,setLetterTone]=useState("Professional"),[letter,setLetter]=useState(""),[interviewRole,setInterviewRole]=useState("IT Systems Administrator"),[interviewLevel,setInterviewLevel]=useState("Mid-level");
