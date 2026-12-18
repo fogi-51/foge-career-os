@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export default function AuthCallbackPage() {
@@ -20,7 +21,7 @@ export default function AuthCallbackPage() {
       // Remove tokens from the visible URL/history immediately after reading them.
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
 
-      if (errorDescription) throw new Error(decodeURIComponent(errorDescription.replace(/\+/g, " ")));
+      if (errorDescription) throw new Error(decodeURIComponent(errorDescription.replace(/\\+/g, " ")));
       if (!accessToken || !refreshToken) {
         throw new Error("This verification link is incomplete or expired. Request a new verification email.");
       }
@@ -61,7 +62,7 @@ export default function AuthCallbackPage() {
         </div>
         <h1 className="text-xl font-bold text-[#17251e]">{failed ? "Verification link issue" : "Verifying your email"}</h1>
         <p role={failed ? "alert" : "status"} className="mt-3 text-sm leading-6 text-[#718078]">{message}</p>
-        {failed && <a href="/" className="mt-6 inline-flex rounded-xl bg-[#1f6b50] px-5 py-3 text-sm font-bold text-white">Back to sign in</a>}
+        {failed && <Link href="/" className="mt-6 inline-flex rounded-xl bg-[#1f6b50] px-5 py-3 text-sm font-bold text-white">Back to sign in</Link>}
       </section>
     </main>
   );
