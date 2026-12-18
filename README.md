@@ -1,6 +1,6 @@
 # FOGE Career OS
 
-AI-powered career management workspace for resumes, ATS matching, job applications, cover letters, LinkedIn optimization, and interview preparation.
+AI-powered career management workspace. Build stronger resumes, match job descriptions, track applications, and prepare for interviews.
 
 ## Product direction
 An original, privacy-conscious career workspace built by FOGE IO.
