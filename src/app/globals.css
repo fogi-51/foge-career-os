@@ -59,3 +59,18 @@ main .mx-auto > :not(footer) { animation:foge-rise .28s ease both; }
   main .mx-auto > section:first-child { border-radius:20px; padding:26px 22px; }
   main .mx-auto > section:first-child h1 { font-size:2rem; }
 }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body * { visibility: hidden !important; }
+  #resume-print-area, #resume-print-area * { visibility: visible !important; }
+  #resume-print-area {
+    position: absolute !important; inset: 0 auto auto 0 !important;
+    width: 100% !important; min-height: 0 !important; margin: 0 !important;
+    padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important; background: #fff !important;
+  }
+  #resume-print-area h2 { display: none !important; }
+  #resume-print-area p { color: #17251e !important; }
+  #resume-print-area h3 { color: #286448 !important; border-color: #d8e2da !important; }
+}
