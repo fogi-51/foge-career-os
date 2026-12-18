@@ -15,7 +15,7 @@ An original career-management SaaS workspace by FOGE IO. Built with Next.js 15, 
 - Company and recruiter contact management
 - LinkedIn headline and About-section drafting
 - Career insights, salary planning, skills-gap comparison and career plan checklist
-- Local browser persistence and JSON backup/restore
+- Browser persistence, cloud workspace sync and JSON backup/restore (including cover-letter and interview-prep drafts)
 - Optional Supabase email authentication and account-scoped cloud workspace sync
 - Server-side AI integration with the FOGE-hosted FreeLLMAPI router (OpenAI-compatible Chat Completions)
 
@@ -35,12 +35,14 @@ Configure these variables in Vercel Project Settings → Environment Variables. 
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Supabase publishable/anon key
 
-Then apply the SQL in this order using the Supabase SQL Editor:
+The production Supabase project has the schema and migrations applied through `0005_extended_workspace_persistence`. For a fresh project, apply in this order:
 1. `supabase/schema.sql`
 2. `supabase/migrations/0002_career_workspace.sql`
 3. `supabase/migrations/0003_workspace_sync.sql`
+4. `supabase/migrations/0004_rls_security_performance_hardening.sql`
+5. `supabase/migrations/0005_extended_workspace_persistence.sql`
 
-Enable email/password authentication in Supabase Auth. Configure the project's allowed site URL and redirect URLs for the production domain and local development. The app uses HttpOnly, SameSite=Lax cookies for the Supabase access and refresh tokens. Workspace data is synced through authenticated RPCs under Row Level Security. The app retains a browser-local copy as a fallback.
+Enable email/password authentication in Supabase Auth. Configure the project's allowed site URL and redirect URLs for the production domain and local development. The app uses HttpOnly, SameSite=Lax cookies for the Supabase access and refresh tokens. Workspace data is synced through authenticated RPCs under Row Level Security. The app retains a browser-local copy as a fallback. On first sign-in to a new cloud account, existing local data is uploaded instead of being replaced by an empty cloud workspace. Profile, applications, resumes, contacts, interview answers, career settings, cover-letter draft, interview preparation and career-plan milestones are persisted to Supabase.
 
 ### FreeLLMAPI AI gateway
 
@@ -76,7 +78,7 @@ The base schema and migrations cover career profiles, applications, resume versi
 - Interview question notes are supported; automated AI scoring and voice practice are not yet implemented.
 - LinkedIn is not connected; generated drafts require review and manual posting.
 - Salary planning is manual, not a live salary benchmark.
-- Production readiness still requires applying Supabase migrations, configuring provider credentials, browser/device QA, security review, privacy/terms pages, monitoring, backups and a billing/subscription system if monetized.
+- Before a public commercial launch, complete browser/device end-to-end QA, publish privacy/terms pages, configure monitoring and automated backups, and add billing/subscription controls if monetized. Supabase schema, account-scoped RLS and workspace RPC migrations are already applied to the connected production project.
 - The current AI rate limiter is per serverless instance; add a durable distributed rate limiter, account-level quotas, billing controls and abuse monitoring before opening access widely.
 
 ## Security
