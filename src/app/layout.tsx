@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import AuthGate from "@/components/auth-gate";\nimport Link from "next/link";
+import AuthGate from "@/components/auth-gate";
+import Link from "next/link";
 export const metadata: Metadata = {
   title: "FOGE Career OS | Your career, in control",
   description: "One calm workspace to build your resume, match opportunities, track applications, and prepare for your next move."
