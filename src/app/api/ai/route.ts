@@ -1,13 +1,12 @@
 export const runtime = "nodejs";
 
 type ProviderResponse = { error?: { message?: string }; choices?: Array<{ message?: { content?: string } }>; content?: Array<{ type?: string; text?: string }> };
+const trimSlash = (value: string) => value.endsWith("/") ? value.slice(0, -1) : value;
 
 export async function POST(request: Request) {
   const provider = (process.env.AI_PROVIDER || "openai").toLowerCase();
   const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || (provider === "anthropic" ? process.env.ANTHROPIC_API_KEY : undefined) || (provider === "google" ? process.env.GOOGLE_GENERATIVE_AI_API_KEY : undefined);
-  if (!apiKey) {
-    return Response.json({ error: "AI is not configured. Add the provider key as a Vercel Environment Variable, then redeploy." }, { status: 503 });
-  }
+  if (!apiKey) return Response.json({ error: "AI is not configured. Add the provider key as a Vercel Environment Variable, then redeploy." }, { status: 503 });
 
   try {
     const body = await request.json();
@@ -22,46 +21,27 @@ export async function POST(request: Request) {
     let payload: Record<string, unknown>;
 
     if (provider === "anthropic") {
-      endpoint = (process.env.AI_BASE_URL || "https://api.anthropic.com").replace(/\\/$/, "") + "/v1/messages";
+      const base = trimSlash(process.env.AI_BASE_URL || "https://api.anthropic.com");
+      endpoint = base.endsWith("/v1") ? base + "/messages" : base + "/v1/messages";
       headers = { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" };
-      payload = {
-        model: process.env.AI_MODEL || "claude-3-5-haiku-latest",
-        max_tokens: 1800,
-        temperature: 0.4,
-        system,
-        messages: [{ role: "user", content: user }]
-      };
+      payload = { model: process.env.AI_MODEL || "claude-3-5-haiku-latest", max_tokens: 1800, temperature: 0.4, system, messages: [{ role: "user", content: user }] };
     } else {
-      const base = (process.env.AI_BASE_URL || (provider === "google" ? "https://generativelanguage.googleapis.com/v1beta/openai" : "https://api.openai.com/v1")).replace(/\\/$/, "");
+      const base = trimSlash(process.env.AI_BASE_URL || (provider === "google" ? "https://generativelanguage.googleapis.com/v1beta/openai" : "https://api.openai.com/v1"));
       endpoint = base + "/chat/completions";
       headers = { "Content-Type": "application/json", Authorization: "Bearer " + apiKey };
-      payload = {
-        model: process.env.AI_MODEL || (provider === "google" ? "gemini-2.0-flash" : "gpt-4o-mini"),
-        temperature: 0.4,
-        messages: [{ role: "system", content: system }, { role: "user", content: user }]
-      };
+      payload = { model: process.env.AI_MODEL || (provider === "google" ? "gemini-2.0-flash" : "gpt-4o-mini"), temperature: 0.4, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
     }
 
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(45000)
-    });
+    const upstream = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(45000) });
     const data = await upstream.json() as ProviderResponse;
-    if (!upstream.ok) {
-      const message = data.error?.message || "The AI provider rejected the request.";
-      return Response.json({ error: message }, { status: upstream.status === 429 ? 429 : 502 });
-    }
+    if (!upstream.ok) return Response.json({ error: data.error?.message || "The AI provider rejected the request." }, { status: upstream.status === 429 ? 429 : 502 });
     const text = provider === "anthropic"
       ? data.content?.filter(part => part.type === "text").map(part => part.text || "").join("\n").trim()
       : data.choices?.[0]?.message?.content;
     if (!text) return Response.json({ error: "The AI provider returned an empty response." }, { status: 502 });
     return Response.json({ text });
   } catch (error) {
-    const message = error instanceof Error && error.name === "TimeoutError"
-      ? "The AI request timed out. Please try again."
-      : "Unable to reach the AI provider. Check server configuration and try again.";
+    const message = error instanceof Error && error.name === "TimeoutError" ? "The AI request timed out. Please try again." : "Unable to reach the AI provider. Check server configuration and try again.";
     return Response.json({ error: message }, { status: 502 });
   }
 }
