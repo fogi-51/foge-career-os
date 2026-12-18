@@ -25,7 +25,7 @@ function Btn({children,onClick,secondary=false}:{children:React.ReactNode;onClic
 function words(s:string){return (s.toLowerCase().match(/[a-z0-9+#.]{2,}/g)||[]).filter(x=>x.length>2)}
 export default function Home(){
  const [active,setActive]=useState("Overview"),[mobile,setMobile]=useState(false),[notice,setNotice]=useState("");
- const [profile,setProfile]=useState<Profile>(blank),[jobs,setJobs]=useState<Job[]>([]),[resumes,setResumes]=useState<Resume[]>([]),[contacts,setContacts]=useState<Contact[]>([]),[loaded,setLoaded]=useState(false),[cloudSyncEnabled,setCloudSyncEnabled]=useState(false);
+ const [profile,setProfile]=useState<Profile>(blank),[jobs,setJobs]=useState<Job[]>([]),[resumes,setResumes]=useState<Resume[]>([]),[contacts,setContacts]=useState<Contact[]>([]),[loaded,setLoaded]=useState(false),[cloudSyncEnabled,setCloudSyncEnabled]=useState(false),[storagePrefix,setStoragePrefix]=useState("foge-os-");
  const [job,setJob]=useState({company:"",role:"",stage:"Saved",date:new Date().toISOString().slice(0,10),url:"",location:"",salary:"",notes:"",followUp:""});
  const [jobSearchQuery,setJobSearchQuery]=useState(""),[liveJobs,setLiveJobs]=useState<LiveJob[]>([]),[jobsLoading,setJobsLoading]=useState(false),[jobsError,setJobsError]=useState(""),[jobPage,setJobPage]=useState(1),[jobsHasMore,setJobsHasMore]=useState(false);
  const [query,setQuery]=useState(""),[jd,setJd]=useState(""),[resumeText,setResumeText]=useState(""),[cover,setCover]=useState(""),[coverCompany,setCoverCompany]=useState(""),[coverRole,setCoverRole]=useState("");
@@ -34,15 +34,18 @@ export default function Home(){
  const [contact,setContact]=useState({name:"",company:"",role:"",email:"",notes:""});
  useEffect(()=>{
   let alive=true;
-  const read=<T,>(k:string,d:T):T=>{const x=localStorage.getItem("foge-os-"+k);return x?JSON.parse(x) as T:d};
   const initialise=async()=>{
+   let session:any=null;
+   try{session=await fetch("/api/auth",{cache:"no-store"}).then(r=>r.json());}catch{}
+   const prefix=session?.authenticated&&session?.user?.id?"foge-os-user-"+session.user.id+"-":"foge-os-";
+   if(alive)setStoragePrefix(prefix);
+   const read=<T,>(k:string,d:T):T=>{const x=localStorage.getItem(prefix+k);return x?JSON.parse(x) as T:d};
    try{
     setProfile(read("profile",blank));setJobs(read("jobs",[]));setResumes(read("resumes",[]));setContacts(read("contacts",[]));setAnswers(read("answers",{}));setSkillTarget(read("skillTarget",""));setSkillsRequired(read("skillsRequired",""));setSalaryRole(read("salaryRole",""));setSalaryLocation(read("salaryLocation",""));setSalaryExpected(read("salaryExpected",""));setPlanGoal(read("planGoal",""));setPlanChecks(read("planChecks",{}));setCover(read("cover",""));setCoverCompany(read("coverCompany",""));setCoverRole(read("coverRole",""));setInterviewRole(read("interviewRole",""));
    }catch{if(alive)setNotice("Some saved data could not be loaded. Check your browser storage.");}
    if(alive)setLoaded(true);
    try{
-    const session=await fetch("/api/auth",{cache:"no-store"}).then(r=>r.json());
-    if(!alive||!session.authenticated)return;
+    if(!alive||!session?.authenticated)return;
     const response=await fetch("/api/workspace",{cache:"no-store"});
     if(!response.ok)throw new Error("Cloud workspace could not be loaded. Your local data is still available.");
     const payload=await response.json();const remote=payload.workspace||{};const settings=remote.settings||{};
@@ -59,7 +62,7 @@ export default function Home(){
   initialise();
   return()=>{alive=false;};
  },[]);
- useEffect(()=>{if(loaded){localStorage.setItem("foge-os-profile",JSON.stringify(profile));localStorage.setItem("foge-os-jobs",JSON.stringify(jobs));localStorage.setItem("foge-os-resumes",JSON.stringify(resumes));localStorage.setItem("foge-os-contacts",JSON.stringify(contacts));localStorage.setItem("foge-os-answers",JSON.stringify(answers));localStorage.setItem("foge-os-skillTarget",JSON.stringify(skillTarget));localStorage.setItem("foge-os-skillsRequired",JSON.stringify(skillsRequired));localStorage.setItem("foge-os-salaryRole",JSON.stringify(salaryRole));localStorage.setItem("foge-os-salaryLocation",JSON.stringify(salaryLocation));localStorage.setItem("foge-os-salaryExpected",JSON.stringify(salaryExpected));localStorage.setItem("foge-os-planGoal",JSON.stringify(planGoal));localStorage.setItem("foge-os-planChecks",JSON.stringify(planChecks));localStorage.setItem("foge-os-cover",JSON.stringify(cover));localStorage.setItem("foge-os-coverCompany",JSON.stringify(coverCompany));localStorage.setItem("foge-os-coverRole",JSON.stringify(coverRole));localStorage.setItem("foge-os-interviewRole",JSON.stringify(interviewRole));}},[loaded,profile,jobs,resumes,contacts,answers,skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks,cover,coverCompany,coverRole,interviewRole]);
+ useEffect(()=>{if(loaded){localStorage.setItem(storagePrefix+"profile",JSON.stringify(profile));localStorage.setItem(storagePrefix+"jobs",JSON.stringify(jobs));localStorage.setItem(storagePrefix+"resumes",JSON.stringify(resumes));localStorage.setItem(storagePrefix+"contacts",JSON.stringify(contacts));localStorage.setItem(storagePrefix+"answers",JSON.stringify(answers));localStorage.setItem(storagePrefix+"skillTarget",JSON.stringify(skillTarget));localStorage.setItem(storagePrefix+"skillsRequired",JSON.stringify(skillsRequired));localStorage.setItem(storagePrefix+"salaryRole",JSON.stringify(salaryRole));localStorage.setItem(storagePrefix+"salaryLocation",JSON.stringify(salaryLocation));localStorage.setItem(storagePrefix+"salaryExpected",JSON.stringify(salaryExpected));localStorage.setItem(storagePrefix+"planGoal",JSON.stringify(planGoal));localStorage.setItem(storagePrefix+"planChecks",JSON.stringify(planChecks));localStorage.setItem(storagePrefix+"cover",JSON.stringify(cover));localStorage.setItem(storagePrefix+"coverCompany",JSON.stringify(coverCompany));localStorage.setItem(storagePrefix+"coverRole",JSON.stringify(coverRole));localStorage.setItem(storagePrefix+"interviewRole",JSON.stringify(interviewRole));}},[loaded,storagePrefix,profile,jobs,resumes,contacts,answers,skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks,cover,coverCompany,coverRole,interviewRole]);
  useEffect(()=>{
   if(!loaded||!cloudSyncEnabled)return;
   const timer=window.setTimeout(async()=>{
