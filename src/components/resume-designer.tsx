@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowDown, ArrowUp, Download, Plus, Trash2, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Plus, Trash2 } from "lucide-react";
 
 type ExperienceEntry={id:string;role:string;company:string;location:string;start:string;end:string;achievements:string};
 type EducationEntry={id:string;degree:string;school:string;location:string;year:string;details:string};
@@ -11,13 +11,12 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now()+Math.random()
 const defaults:Design={template:"professional",accent:"#245b45",font:"Arial",spacing:"comfortable",sectionOrder:["summary","experience","skills","education"]};
 const templates=[{id:"professional",name:"Professional",note:"Classic recruiter-ready",kind:"one"},{id:"modern",name:"Modern",note:"Bold, contemporary header",kind:"one"},{id:"executive",name:"Executive",note:"Refined leadership layout",kind:"one"},{id:"technical",name:"Technical",note:"Skills-forward structure",kind:"one"},{id:"minimal",name:"Minimal",note:"Quiet, compact typography",kind:"one"},{id:"sidebar",name:"Modern Sidebar",note:"Two-column visual layout",kind:"two"}];
 const split=(s:string)=>s.split(/\n|,/).map(x=>x.replace(/^[-•*\s]+/,"").trim()).filter(Boolean);
-const label=(s:string)=>s.toUpperCase();
 export default function ResumeDesigner({profile,onChange,onSave}:{profile:ProfileData;onChange:(p:ProfileData)=>void;onSave:()=>void}){
  const design={...defaults,...profile.design};
- const experiences=profile.experienceEntries||[];
- const education=profile.educationEntries||[];
+ const experiences=useMemo(()=>profile.experienceEntries||[],[profile.experienceEntries]);
+ const education=useMemo(()=>profile.educationEntries||[],[profile.educationEntries]);
  const skills=split(profile.skills);
- const set=(key:keyof ProfileData,value:any)=>onChange({...profile,[key]:value});
+ const set=<K extends keyof ProfileData,>(key:K,value:ProfileData[K])=>onChange({...profile,[key]:value});
  const setDesign=(patch:Partial<Design>)=>set("design",{...design,...patch});
  const updateExperience=(id:string,patch:Partial<ExperienceEntry>)=>set("experienceEntries",experiences.map(x=>x.id===id?{...x,...patch}:x));
  const updateEducation=(id:string,patch:Partial<EducationEntry>)=>set("educationEntries",education.map(x=>x.id===id?{...x,...patch}:x));
