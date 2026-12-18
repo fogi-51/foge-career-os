@@ -73,8 +73,20 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { url, key } = config();
-    const body = await request.json() as { action?: string; email?: string; password?: string };
+    const body = await request.json() as { action?: string; email?: string; password?: string; access_token?: string; refresh_token?: string; expires_in?: number };
     const action = body.action;
+    if (action === "setSession") {
+      const accessToken = typeof body.access_token === "string" ? body.access_token : "";
+      const refreshToken = typeof body.refresh_token === "string" ? body.refresh_token : "";
+      if (!accessToken || !refreshToken) return Response.json({ error: "The verification session is incomplete. Request a new verification email." }, { status: 400 });
+      const verified = await fetch(url + "/auth/v1/user", {
+        headers: { apikey: key, Authorization: "Bearer " + accessToken },
+        cache: "no-store"
+      });
+      if (!verified.ok) return Response.json({ error: "Email verification could not be completed. The link may have expired; request a new one." }, { status: 401 });
+      await saveSession(accessToken, refreshToken, typeof body.expires_in === "number" ? body.expires_in : 3600);
+      return Response.json({ success: true, authenticated: true });
+    }
     if (action === "signout") {
       const jar = await cookies();
       const access = jar.get(ACCESS_COOKIE)?.value;
@@ -95,7 +107,10 @@ export async function POST(request: Request) {
     if (password.length < 10 || password.length > 128) return Response.json({ error: "Password must be 10 to 128 characters." }, { status: 400 });
     if (action !== "signin" && action !== "signup") return Response.json({ error: "Unsupported authentication action." }, { status: 400 });
 
-    const endpoint = action === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+    const redirectTo = new URL("/auth/callback", request.url).toString();
+    const endpoint = action === "signup"
+      ? "/auth/v1/signup?redirect_to=" + encodeURIComponent(redirectTo)
+      : "/auth/v1/token?grant_type=password";
     const upstream = await fetch(url + endpoint, {
       method: "POST",
       headers: { apikey: key, "Content-Type": "application/json" },
