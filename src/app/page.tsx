@@ -35,7 +35,7 @@ export default function Home(){
  useEffect(()=>{
   let alive=true;
   const initialise=async()=>{
-   let session:any=null;
+   let session:{authenticated?:boolean;user?:{id?:string}}|null=null;
    try{session=await fetch("/api/auth",{cache:"no-store"}).then(r=>r.json());}catch{}
    const prefix=session?.authenticated&&session?.user?.id?"foge-os-user-"+session.user.id+"-":"foge-os-";
    if(alive)setStoragePrefix(prefix);
