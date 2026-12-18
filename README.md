@@ -7,7 +7,7 @@ An original career-management SaaS workspace by FOGE IO. Built with Next.js 15, 
 - Career dashboard and application pipeline metrics
 - Live job discovery through the public Arbeitnow job feed, with save-to-tracker
 - Job application tracker with stages, follow-up dates, notes, salary and CSV export\n- Private Saved Jobs list with create, read, update, status changes and delete\n- Saved job-search criteria with edit and delete
-- Career profile and resume builder with live preview
+- Dashboard resume-template gallery (Professional, Modern, Executive, Technical, Minimal, Modern Sidebar) with live A4 preview and design controls
 - Saved resume versions
 - ATS keyword coverage, keyword scanner and job-fit comparison (transparent heuristic)
 - Cover-letter drafting and optional AI writing
