@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowDownToLine, ArrowRight, BarChart3, Bell, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, ClipboardList, FileCheck2, FileText, Gauge, Globe2, GraduationCap, LayoutDashboard, Linkedin, Menu, MessageSquareText, Plus, Search, Settings2, Sparkles, Target, Trash2, TrendingUp, UserRound, Users, WandSparkles, X } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowRight, BarChart3, Bell, BriefcaseBusiness, CalendarDays, CircleDollarSign, FileCheck2, FileText, Gauge, GraduationCap, LayoutDashboard, Linkedin, Menu, MessageSquareText, Plus, Search, Settings2, Sparkles, Target, Trash2, TrendingUp, UserRound, Users, WandSparkles, X } from "lucide-react";
 
 type Job={id:string;company:string;role:string;stage:string;date:string;url:string;location:string;salary:string;notes:string;followUp:string};
 type Resume={id:string;name:string;target:string;content:string;updated:string};
@@ -30,7 +30,7 @@ export default function Home(){
  const [interviewRole,setInterviewRole]=useState(""),[answers,setAnswers]=useState<Record<string,string>>({}),[skillTarget,setSkillTarget]=useState(""),[salaryRole,setSalaryRole]=useState(""),[salaryLocation,setSalaryLocation]=useState(""),[planGoal,setPlanGoal]=useState("");
  const [aiPrompt,setAiPrompt]=useState(""),[aiResult,setAiResult]=useState(""),[busy,setBusy]=useState(false);
  const [contact,setContact]=useState({name:"",company:"",role:"",email:"",notes:""});
- useEffect(()=>{try{const read=(k:string,d:any)=>{const x=localStorage.getItem("foge-os-"+k);return x?JSON.parse(x):d};setProfile(read("profile",blank));setJobs(read("jobs",[]));setResumes(read("resumes",[]));setContacts(read("contacts",[]));setAnswers(read("answers",{}));}catch{setNotice("Some saved data could not be loaded. Check your browser storage.");}setLoaded(true)},[]);
+ useEffect(()=>{try{const read=<T,>(k:string,d:T):T=>{const x=localStorage.getItem("foge-os-"+k);return x?JSON.parse(x) as T:d};setProfile(read("profile",blank));setJobs(read("jobs",[]));setResumes(read("resumes",[]));setContacts(read("contacts",[]));setAnswers(read("answers",{}));}catch{setNotice("Some saved data could not be loaded. Check your browser storage.");}setLoaded(true)},[]);
  useEffect(()=>{if(loaded){localStorage.setItem("foge-os-profile",JSON.stringify(profile));localStorage.setItem("foge-os-jobs",JSON.stringify(jobs));localStorage.setItem("foge-os-resumes",JSON.stringify(resumes));localStorage.setItem("foge-os-contacts",JSON.stringify(contacts));localStorage.setItem("foge-os-answers",JSON.stringify(answers));}},[loaded,profile,jobs,resumes,contacts,answers]);
  const setP=(k:keyof Profile,v:string)=>setProfile(p=>({...p,[k]:v}));
  const go=(s:string)=>{setActive(s);setMobile(false);setNotice("");};
@@ -41,7 +41,6 @@ export default function Home(){
  const profileText=[profile.name,profile.headline,profile.email,profile.phone,profile.location,profile.summary,profile.skills,profile.experience,profile.education].join("\n");
  const saveResume=()=>{const item:Resume={id:uid(),name:"Resume for "+(profile.target||profile.headline||"General roles"),target:profile.target,content:profileText,updated:new Date().toISOString()};setResumes(x=>[item,...x]);setNotice("A new resume version was saved.");};
  const questions=["Tell me about yourself and your career journey.","Describe a difficult problem you solved and the measurable result.","Why are you interested in this role and company?","Tell me about a time you handled competing priorities.","What would your first 30 days in this role look like?"];
- const allQuestions=["Overview","Job Search","Job Tracker","Company & Contacts","Job Fit Check","Career Profile","Resume Builder","Resume Versions","ATS Checker","Keyword Scanner","Cover Letters","Interview Prep","Career Insights","Salary Intelligence","Skills Gap","Career Plan","LinkedIn Optimizer","Settings"];
  const title=active==="Overview"?"Your career command center":active;
  const Heading=({sub,action}:{sub:string;action?:React.ReactNode})=><div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">{title}</h1><p className="mt-1 text-sm text-[#849188]">{sub}</p></div>{action}</div>;
  const render=()=>{
