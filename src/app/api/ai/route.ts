@@ -2,11 +2,11 @@ export const runtime = "nodejs";
 
 type ProviderResponse = {
   error?: { message?: string };
-  choices?: Array<{ message?: { content?: string } }>;
+  choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }>;
   content?: Array<{ type?: string; text?: string }>;
 };
 
-const trimSlash = (value: string) => value.endsWith("/") ? value.slice(0, -1) : value;
+const trimSlash = (value: string) => value.replace(/\/+$/, "");
 const WINDOW_MS = 60_000;
 const MAX_REQUEST_BYTES = 24_000;
 const requestBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -26,6 +26,18 @@ function allowRequest(key: string) {
   if (current.count >= 8) return false;
   current.count += 1;
   return true;
+}
+
+function extractText(data: ProviderResponse, provider: string) {
+  if (provider === "anthropic") {
+    return data.content?.filter(part => part.type === "text").map(part => part.text || "").join("\n").trim();
+  }
+  const content = data.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content.filter(part => part.type === "text").map(part => part.text || "").join("\n").trim();
+  }
+  return "";
 }
 
 export async function POST(request: Request) {
@@ -50,14 +62,15 @@ export async function POST(request: Request) {
     });
   }
 
-  const provider = (process.env.AI_PROVIDER || "openai").toLowerCase();
+  const provider = (process.env.AI_PROVIDER || "freellmapi").toLowerCase();
+  const isFreeLLMAPI = provider === "freellmapi";
   const apiKey = process.env.AI_API_KEY
-    || process.env.OPENAI_API_KEY
+    || (!isFreeLLMAPI ? process.env.OPENAI_API_KEY : undefined)
     || (provider === "anthropic" ? process.env.ANTHROPIC_API_KEY : undefined)
     || (provider === "google" ? process.env.GOOGLE_GENERATIVE_AI_API_KEY : undefined);
 
   if (!apiKey) {
-    return Response.json({ error: "AI is not configured. Add the provider key as a Vercel Environment Variable, then redeploy." }, { status: 503 });
+    return Response.json({ error: "AI is not configured. Add AI_API_KEY in Vercel Environment Variables, then redeploy." }, { status: 503 });
   }
 
   const contentLength = Number(request.headers.get("content-length") || 0);
@@ -94,38 +107,60 @@ export async function POST(request: Request) {
       headers = { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" };
       payload = { model: process.env.AI_MODEL || "claude-3-5-haiku-latest", max_tokens: 1800, temperature: 0.4, system, messages: [{ role: "user", content: user }] };
     } else {
-      const base = trimSlash(process.env.AI_BASE_URL || (provider === "google" ? "https://generativelanguage.googleapis.com/v1beta/openai" : "https://api.openai.com/v1"));
-      endpoint = base + "/chat/completions";
+      const defaultBase = isFreeLLMAPI
+        ? "https://tech.ovowpp.online/v1"
+        : provider === "google"
+          ? "https://generativelanguage.googleapis.com/v1beta/openai"
+          : "https://api.openai.com/v1";
+      const base = trimSlash(process.env.AI_BASE_URL || defaultBase);
+      endpoint = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
       headers = { "Content-Type": "application/json", Authorization: "Bearer " + apiKey };
-      payload = { model: process.env.AI_MODEL || (provider === "google" ? "gemini-2.0-flash" : "gpt-4o-mini"), temperature: 0.4, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+      payload = {
+        model: process.env.AI_MODEL || (isFreeLLMAPI ? "auto" : provider === "google" ? "gemini-2.0-flash" : "gpt-4o-mini"),
+        temperature: 0.4,
+        messages: [{ role: "system", content: system }, { role: "user", content: user }]
+      };
     }
 
     const upstream = await fetch(endpoint, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(45_000)
+      signal: AbortSignal.timeout(45_000),
+      cache: "no-store"
     });
-    const data = await upstream.json() as ProviderResponse;
-    if (!upstream.ok) {
-      return Response.json({ error: data.error?.message || "The AI provider rejected the request." }, {
-        status: upstream.status === 429 ? 429 : 502
-      });
+
+    const responseBody = await upstream.text();
+    let data: ProviderResponse = {};
+    try {
+      data = responseBody ? JSON.parse(responseBody) as ProviderResponse : {};
+    } catch {
+      return Response.json({ error: "The AI gateway returned an invalid response. Check the FreeLLMAPI endpoint and protocol." }, { status: 502 });
     }
 
-    const text = provider === "anthropic"
-      ? data.content?.filter(part => part.type === "text").map(part => part.text || "").join("\n").trim()
-      : data.choices?.[0]?.message?.content;
+    if (!upstream.ok) {
+      const message = data.error?.message || (upstream.status === 401 || upstream.status === 403
+        ? "FreeLLMAPI authentication failed. Check AI_API_KEY in Vercel."
+        : upstream.status === 404
+          ? "FreeLLMAPI endpoint was not found. AI_BASE_URL must end with /v1."
+          : "The AI gateway rejected the request.");
+      return Response.json({ error: message }, { status: upstream.status === 429 ? 429 : 502 });
+    }
 
-    if (!text) return Response.json({ error: "The AI provider returned an empty response." }, { status: 502 });
-    return Response.json({ text });
+    const text = extractText(data, provider);
+    if (!text) return Response.json({ error: "The AI gateway returned an empty response." }, { status: 502 });
+
+    const routedVia = upstream.headers.get("x-routed-via");
+    return Response.json({ text, ...(routedVia ? { routedVia } : {}) }, {
+      headers: { "Cache-Control": "no-store" }
+    });
   } catch (error) {
     if (error instanceof SyntaxError) {
       return Response.json({ error: "The request body must be valid JSON." }, { status: 400 });
     }
     const message = error instanceof Error && error.name === "TimeoutError"
       ? "The AI request timed out. Please try again."
-      : "Unable to reach the AI provider. Check server configuration and try again.";
+      : "Unable to reach FreeLLMAPI. Check that the router is online and try again.";
     return Response.json({ error: message }, { status: 502 });
   }
 }
