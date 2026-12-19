@@ -39,7 +39,7 @@ function ResumePreview({ template }: { template: Template }) {
   const minimal = template.variant === "minimal";
   const elegant = template.variant === "elegant";
   return (
-    <svg viewBox="0 0 210 297" role="img" aria-label={template.name + " resume page preview"} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style={{ display: "block", background: "#fff" }}>
+    <svg viewBox="0 0 210 297" role="img" aria-label={template.name + " resume page preview"} width="210" height="297" preserveAspectRatio="xMidYMid meet" style={{ display: "block", width: "100%", height: "100%", background: "#fff" }}>
       <rect x="0" y="0" width="210" height="297" fill="#fff" />
       {side ? <>
         <rect x="0" y="0" width="70" height="297" fill="#edf3ef" />
@@ -90,7 +90,7 @@ export default function ResumeTemplateGallery({ selected, onSelect }: { selected
             className={"group min-w-0 rounded-2xl border bg-white p-3 text-left transition-all hover:-translate-y-1 hover:shadow-lg " + (selected === template.id ? "border-[#2c7652] ring-2 ring-[#dceee2] shadow-md" : "border-[#e4ebe5] hover:border-[#9ab9a3]")}
           >
             <div className="flex h-[250px] items-center justify-center overflow-hidden rounded-xl bg-[#edf2ee] p-3">
-              <div className="h-full w-auto max-w-full overflow-hidden border border-[#d9e0da] bg-white shadow-[0_4px_14px_rgba(15,23,42,.16)]" style={{ aspectRatio: "210 / 297", width: "auto", minWidth: 0 }}>
+              <div className="h-[226px] w-[160px] shrink-0 overflow-hidden border border-[#d9e0da] bg-white shadow-[0_4px_14px_rgba(15,23,42,.16)]">
                 <ResumePreview template={template} />
               </div>
             </div>
