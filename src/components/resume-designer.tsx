@@ -13,8 +13,8 @@ const templates=[{id:"professional",name:"Professional",note:"Classic recruiter-
 const split=(s:string)=>s.split(/\n|,/).map(x=>x.replace(/^[-•*\s]+/,"").trim()).filter(Boolean);
 export default function ResumeDesigner({profile,onChange,onSave}:{profile:ProfileData;onChange:(p:ProfileData)=>void;onSave:()=>void}){
  const design={...defaults,...profile.design};
- const experiences=useMemo(()=>profile.experienceEntries||[],[profile.experienceEntries]);
- const education=useMemo(()=>profile.educationEntries||[],[profile.educationEntries]);
+ const experiences=useMemo(()=>profile.experienceEntries?.length?profile.experienceEntries:profile.experience.trim()?[{id:"legacy-experience",role:"Previous Experience",company:"",location:"",start:"",end:"",achievements:profile.experience}]:[],[profile.experienceEntries,profile.experience]);
+ const education=useMemo(()=>profile.educationEntries?.length?profile.educationEntries:profile.education.trim()?[{id:"legacy-education",degree:"Education & Certifications",school:"",location:"",year:"",details:profile.education}]:[],[profile.educationEntries,profile.education]);
  const skills=split(profile.skills);
  const set=<K extends keyof ProfileData,>(key:K,value:ProfileData[K])=>onChange({...profile,[key]:value});
  const setDesign=(patch:Partial<Design>)=>set("design",{...design,...patch});
