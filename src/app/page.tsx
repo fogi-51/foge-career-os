@@ -57,7 +57,7 @@ export default function Home(){
     if(!alive)return;
     const remoteHasWorkspace=Object.keys(remote.profile||{}).length>0||(remote.jobs||[]).length>0||(remote.resumes||[]).length>0||(remote.contacts||[]).length>0||Object.keys(remote.answers||{}).length>0||Object.keys(settings).length>0;
     if(remoteHasWorkspace){
-     setProfile({...blank,...(remote.profile||{})});setJobs(Array.isArray(remote.jobs)?remote.jobs:[]);setResumes(Array.isArray(remote.resumes)?remote.resumes:[]);setContacts(Array.isArray(remote.contacts)?remote.contacts:[]);setAnswers(remote.answers||{});
+     setProfile({...blank,...(remote.profile||{}),...(settings.profileExtras||{})});setJobs(Array.isArray(remote.jobs)?remote.jobs:[]);const resumeArchive=Array.isArray(settings.resumeArchive)?settings.resumeArchive as Resume[]:[];setResumes((Array.isArray(remote.resumes)?remote.resumes:[]).map((item:Resume)=>({...item,...(resumeArchive.find(saved=>saved.id===item.id)||{})})));setContacts(Array.isArray(remote.contacts)?remote.contacts:[]);setAnswers(remote.answers||{});
      setSkillTarget(settings.skillTarget||"");setSkillsRequired(settings.skillsRequired||"");setSalaryRole(settings.salaryRole||"");setSalaryLocation(settings.salaryLocation||"");setSalaryExpected(settings.salaryExpected||"");setPlanGoal(settings.planGoal||"");setPlanChecks(settings.planChecks||{});setCover(settings.cover||"");setCoverCompany(settings.coverCompany||"");setCoverRole(settings.coverRole||"");setInterviewRole(settings.interviewRole||"");
     }
     // A brand-new cloud account must keep its browser data and upload it instead of replacing it with an empty workspace.
@@ -72,7 +72,7 @@ export default function Home(){
   if(!loaded||!cloudSyncEnabled)return;
   const timer=window.setTimeout(async()=>{
    try{
-    const response=await fetch("/api/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile,jobs,resumes,contacts,answers,settings:{skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks,cover,coverCompany,coverRole,interviewRole}})});
+    const response=await fetch("/api/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile,jobs,resumes,contacts,answers,settings:{skillTarget,skillsRequired,salaryRole,salaryLocation,salaryExpected,planGoal,planChecks,cover,coverCompany,coverRole,interviewRole,profileExtras:{experienceEntries:profile.experienceEntries||[],educationEntries:profile.educationEntries||[],design:profile.design||null},resumeArchive:resumes}})});
     if(!response.ok){const data=await response.json().catch(()=>({}));setNotice(data.error||"Cloud sync failed. Your browser copy is still saved.");}
    }catch{setNotice("Cloud sync is temporarily unavailable. Your browser copy is still saved.");}
   },1400);
